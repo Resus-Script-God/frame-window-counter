@@ -19,6 +19,7 @@
 #include <span>
 #include <cctype>
 #include <string>
+#include <map>
 
 using namespace geode::prelude;
 
@@ -311,55 +312,44 @@ namespace FileIO {
                     else throw std::runtime_error("Failed to convert .gdr file");
                 }
                 
-                // Сортируем все нажатия по кадрам
                 std::stable_sort(inputs.begin(), inputs.end(), [](const auto& a, const auto& b) {
                     return a.frame < b.frame;
                 });
 
-                // --- НОВАЯ ЛОГИКА: АВТОМАТИЧЕСКИЙ ПОДСЧЕТ ОКОН ---
+                bool showReleases = Mod::get()->getSettingValue<bool>("show-release-frames");
+
                 std::map<std::pair<int, bool>, uint64_t> pressFrames;
                 for (const auto& input : inputs) {
                     auto key = std::make_pair(input.button, input.player2);
+                    
                     if (input.down) {
                         pressFrames[key] = input.frame;
                     } else {
                         auto it = pressFrames.find(key);
                         if (it != pressFrames.end()) {
                             uint64_t start = it->second;
-                            uint64_t end = input.frame;
-                            uint64_t duration = end - start; // Считаем кадры удержания
-
                             newActions.push_back({
-                                static_cast<int>(start),     // Кадр нажатия
-                                true,                        // shouldDraw
-                                static_cast<double>(duration), // <--- АВТО-ОКНО
-                                input.player2,               // Игрок (1P/2P)
-                                1,                           // ifCount
-                                true                         // isHold = true
-                            });
-                            pressFrames.erase(it);
-                        } else {
-                            newActions.push_back({
-                                static_cast<int>(input.frame),
+                                static_cast<int>(start),
                                 true,
                                 1.0,
                                 input.player2,
                                 1,
-                                false
+                                true
                             });
+                            pressFrames.erase(it);
+                        } else {
+                            if (showReleases) {
+                                newActions.push_back({
+                                    static_cast<int>(input.frame),
+                                    true,
+                                    1.0,
+                                    input.player2,
+                                    1,
+                                    false
+                                });
+                            }
                         }
                     }
-                }
-                
-                for (const auto& [key, frame] : pressFrames) {
-                    newActions.push_back({
-                        static_cast<int>(frame),
-                        true,
-                        1.0,
-                        key.second,
-                        1,
-                        true
-                    });
                 }
             }
             else if (ext == ".cml") {

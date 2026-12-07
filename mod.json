@@ -19,6 +19,14 @@
   "dependencies": {
     "geode.node-ids": ">=1.24.0-beta.1"
   },
+  "settings": {
+    "show-release-frames": {
+      "name": "Показывать отпускания",
+      "description": "Если включено, отпускания без нажатия будут отображаться как отдельные окна.",
+      "type": "bool",
+      "default": false
+    }
+  },
   "links": {
     "homepage": "https://space.bilibili.com/3494358087108748",
     "source": "https://github.com/hyper-5/frame-window-counter"
